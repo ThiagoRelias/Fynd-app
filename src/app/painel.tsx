@@ -5,6 +5,7 @@ import { Href, Redirect, router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Image, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import FormObjeto from "../components/FormObjeto";
+import PossiveisDonos from "../components/PossiveisDonos";
 import { useAuth } from "../content/AuthContent";
 
 const FILTROS = ["Todos", "Aguardando dono", "Devolvidos"]
@@ -55,6 +56,7 @@ export default function Painel() {
     const [busca, setBusca] = useState("");
     const [filtro, setFiltro] = useState("Todos");
     const [formAberto, setFormAberto] = useState(false);
+    const [donosAberto, setDonosAberto] = useState<Produto | null>(null);
 
     const { isAdmin, sair } = useAuth();
 
@@ -230,8 +232,13 @@ export default function Painel() {
                                 </Text>
 
                                 <View style={s.acoes}>
-                                    <Pressable style={s.botaoEditar}>
-                                        <Text style={s.botaoEditarTexto}></Text>
+                                    <Pressable
+                                        style={s.botaoDonos}
+                                        onPress={() => setDonosAberto(item)}
+                                    >
+                                        <Text style={s.botaoDonosTexto} numberOfLines={1}>
+                                            Donos ({(item.possiveisDonos ?? []).length})
+                                        </Text>
                                     </Pressable>
 
                                     <Pressable
@@ -241,7 +248,7 @@ export default function Painel() {
                                             confirmar("Deletar objeto", `Deseja deletar "${item.nome}"?`, () => deletar.mutate(item.id))
                                         }
                                     >
-                                        <Text style={s.botaoDeletarTexto}>Deletar</Text>
+                                        <Text style={s.botaoDeletarTexto} numberOfLines={1}>Deletar</Text>
                                     </Pressable>
 
                                 </View>
@@ -266,6 +273,11 @@ export default function Painel() {
                 onFechar={() => setFormAberto(false)}
                 onSalvar={(dados) => cadastrar.mutate(dados)}
                 salvando={cadastrar.isPending}
+            />
+
+            <PossiveisDonos
+                item={donosAberto}
+                onFechar={() => setDonosAberto(null)}
             />
 
         </View>
@@ -449,8 +461,9 @@ const s = StyleSheet.create({
         fontFamily: "Inter_600SemiBold",
     },
     botaoDeletar: {
-        flex: 2300,
-        alignItems: "center",   
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
         borderRadius: 999,
         backgroundColor: "#c05151",
         paddingVertical: 11,
@@ -468,6 +481,21 @@ const s = StyleSheet.create({
     },
     botaoStatusTexto: {
         color: "#fff",
+        fontSize: 12,
+        fontFamily: "Inter_600SemiBold",
+    },
+    botaoDonos: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: 999,
+        backgroundColor: "#1d1432",
+        borderColor: "#7c3aed",
+        borderWidth: 1,
+        paddingVertical: 11,
+    },
+    botaoDonosTexto: {
+        color: "#c4b5fd",
         fontSize: 12,
         fontFamily: "Inter_600SemiBold",
     },

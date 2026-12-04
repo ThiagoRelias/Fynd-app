@@ -1,8 +1,24 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import type { ProdutoResponse } from "../types/produtos";
+import { buscaCategorias, criaCategoria } from "../service/api";
+import type { Categoria, ProdutoResponse } from "../types/produtos";
 
 const CATEGORIAS = ["Eletrônicos", "Documentos", "Roupas", "Acessórios", "Chaves", "Bolsas e mochilas", "Outros"];
+
+function formatarNomeCategoria(nome: string) {
+  const limpo = nome.trim();
+  if (!limpo) return "";
+  return limpo.charAt(0).toUpperCase() + limpo.slice(1);
+}
+
+function mesclarCategorias(lista: string[]) {
+  const mapa = new Map<string, string>();
+  lista.forEach((nome) => {
+    const chave = nome.trim().toLowerCase();
+    if (chave && !mapa.has(chave)) mapa.set(chave, formatarNomeCategoria(nome));
+  });
+  return Array.from(mapa.values());
+}
 
 type Props = {
   visivel: boolean;
@@ -31,6 +47,27 @@ export default function FormObjeto({ visivel, onFechar, onSalvar, salvando }: Pr
   const [categorias, setCategorias] = useState(CATEGORIAS);
   const [novaAberta, setNovaAberta] = useState(false);
   const [novaCategoria, setNovaCategoria] = useState("");
+  const [erroCategoria, setErroCategoria] = useState("");
+  const [salvandoCategoria, setSalvandoCategoria] = useState(false);
+
+  useEffect(() => {
+    if (!visivel) return;
+
+    let ativo = true;
+
+    buscaCategorias()
+      .then((lista: Categoria[] | null) => {
+        if (!ativo || !Array.isArray(lista)) return;
+        setCategorias(mesclarCategorias([...CATEGORIAS, ...lista.map((c) => c.nome)]));
+      })
+      .catch(() => {
+        // sem conexão o modal continua com as categorias padrão
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [visivel]);
 
   function limpar() {
     setNome("");
@@ -42,6 +79,32 @@ export default function FormObjeto({ visivel, onFechar, onSalvar, salvando }: Pr
     setErros({});
     setNovaAberta(false);
     setNovaCategoria("");
+    setErroCategoria("");
+  }
+
+  async function adicionarCategoria() {
+    const nome = formatarNomeCategoria(novaCategoria);
+
+    if (!nome) {
+      setErroCategoria("Digite o nome da categoria");
+      return;
+    }
+
+    setSalvandoCategoria(true);
+    setErroCategoria("");
+
+    try {
+      const criada: Categoria | null = await criaCategoria(nome);
+      const nomeFinal = formatarNomeCategoria(criada?.nome ?? nome);
+      setCategorias((atuais) => mesclarCategorias([...atuais, nomeFinal]));
+      setCategoria(nomeFinal);
+      setNovaAberta(false);
+      setNovaCategoria("");
+    } catch {
+      setErroCategoria("Não foi possível criar a categoria");
+    } finally {
+      setSalvandoCategoria(false);
+    }
   }
 
   function fechar() {
@@ -99,7 +162,7 @@ export default function FormObjeto({ visivel, onFechar, onSalvar, salvando }: Pr
 
               <Text style={s.rotulo}>categoria</Text>
                 <View style={s.chips}>
-                {CATEGORIAS.map((c) => {
+                {categorias.map((c) => {
                   const ativo = c === categoria;
                   return (
                      <Pressable
@@ -111,7 +174,53 @@ export default function FormObjeto({ visivel, onFechar, onSalvar, salvando }: Pr
                         </Pressable>
                   );
                 })}
+                  <Pressable
+                    onPress={() => {
+                      setNovaAberta(true);
+                      setErroCategoria("");
+                    }}
+                    style={[s.chip, s.chipNova]}
+                  >
+                    <Text style={[s.chipTexto, s.chipNovaTexto]}>+ Nova</Text>
+                  </Pressable>
               </View>
+
+              {novaAberta ? (
+                <View style={s.novaCaixa}>
+                  <TextInput
+                    style={s.input}
+                    placeholder="Nome da nova categoria"
+                    placeholderTextColor="#6b6880"
+                    value={novaCategoria}
+                    onChangeText={setNovaCategoria}
+                    maxLength={30}
+                    autoFocus
+                  />
+                  {erroCategoria ? <Text style={s.erro}>{erroCategoria}</Text> : null}
+                  <View style={s.novaBotoes}>
+                    <Pressable
+                      style={s.novaCancelar}
+                      onPress={() => {
+                        setNovaAberta(false);
+                        setNovaCategoria("");
+                        setErroCategoria("");
+                      }}
+                    >
+                      <Text style={s.novaCancelarTexto}>Cancelar</Text>
+                    </Pressable>
+                    <Pressable
+                      style={s.novaAdicionar}
+                      onPress={adicionarCategoria}
+                      disabled={salvandoCategoria}
+                    >
+                      <Text style={s.novaAdicionarTexto}>
+                        {salvandoCategoria ? "Criando..." : "Adicionar"}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : null}
+
               {erros.categoria ? <Text style={s.erro}>{erros.categoria}</Text> : null}
 
               <Text style={s.rotulo}>Data que foi encontrado</Text>
@@ -123,7 +232,7 @@ export default function FormObjeto({ visivel, onFechar, onSalvar, salvando }: Pr
                 onChangeText={setData}
                 keyboardType="numbers-and-punctuation"
             />
-            {erros.local ? <Text style={s.erro}>{erros.local}</Text> : null }
+            {erros.data ? <Text style={s.erro}>{erros.data}</Text> : null }
 
             <Text style={s.rotulo}>importar imagem </Text>
             <TextInput
@@ -134,7 +243,6 @@ export default function FormObjeto({ visivel, onFechar, onSalvar, salvando }: Pr
                 onChangeText={setImagemUrl}
                 autoCapitalize="none"
             />
-               {erros.data ? <Text style={s.erro}>{erros.data}</Text> : null}
                 <Text style={s.rotulo}>Local onde foi encontrado</Text>
                 <TextInput
                     style={s.input}
@@ -143,6 +251,7 @@ export default function FormObjeto({ visivel, onFechar, onSalvar, salvando }: Pr
                     value={local}
                     onChangeText={setLocal}
                 />
+                {erros.local ? <Text style={s.erro}>{erros.local}</Text> : null}
             <Text style={s.rotulo}>Descrição</Text>
             <TextInput 
                 style={[s.input, s.multilinha]}
@@ -248,6 +357,45 @@ const s = StyleSheet.create({
     },
     chipTextoAtivo: {
         color: "#fff",
+        fontFamily: "Inter_600SemiBold",
+    },
+    chipNova: {
+        borderStyle: "dashed",
+        borderColor: "#7c3aed",
+    },
+    chipNovaTexto: {
+        color: "#c4b5fd",
+    },
+    novaCaixa: {
+        marginTop: 10,
+        gap: 8,
+    },
+    novaBotoes: {
+        flexDirection: "row",
+        gap: 8,
+    },
+    novaCancelar: {
+        flex: 1,
+        alignItems: "center",
+        borderRadius: 10,
+        backgroundColor: "#1b1729",
+        paddingVertical: 10,
+    },
+    novaCancelarTexto: {
+        color: "#fff",
+        fontSize: 12,
+        fontFamily: "Inter_600SemiBold",
+    },
+    novaAdicionar: {
+        flex: 1,
+        alignItems: "center",
+        borderRadius: 10,
+        backgroundColor: "#7c3aed",
+        paddingVertical: 10,
+    },
+    novaAdicionarTexto: {
+        color: "#fff",
+        fontSize: 12,
         fontFamily: "Inter_600SemiBold",
     },
     multilinha: {
