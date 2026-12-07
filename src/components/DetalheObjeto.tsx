@@ -40,6 +40,7 @@ export default function DetalheObjeto({ item, onFechar, onEnviar, enviando }: Pr
     const novos: Record<string, string> = {};
     if (!nome.trim()) novos.nome = "Nome é obrigatório";
     if (!contato.trim()) novos.contato = "Contato é obrigatório";
+    if (!detalhe.trim()) novos.detalhe = "Descreva algo que prove que o objeto é seu";
     setErros(novos);
     if (Object.keys(novos).length > 0) return;
 
@@ -125,6 +126,7 @@ export default function DetalheObjeto({ item, onFechar, onEnviar, enviando }: Pr
               onChangeText={setDetalhe}
               multiline
             />
+            {erros.detalhe ? <Text style={s.erro}>{erros.detalhe}</Text> : null}
 
             <View style={s.botoes}>
               <Pressable style={s.botaoCancelar} onPress={fechar}>

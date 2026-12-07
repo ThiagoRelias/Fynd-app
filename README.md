@@ -1,56 +1,122 @@
-# Welcome to your Expo app 👋
+# Fynd App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo do **Fynd**, plataforma de achados e perdidos do campus. Os usuários consultam os objetos encontrados e solicitam a retirada. O administrador faz login para gerenciar os objetos (cadastrar, listar, alterar status e excluir).
 
-## Get started
+ **Versão online:** https://fynd-app.surge.sh
 
-1. Install dependencies
+## Funcionalidades
 
-   ```bash
-   npm install
-   ```
+**Visitante (sem login)**
+- Home com busca por nome ou local
+- Filtro por categoria
+- Cards de estatísticas (cadastrados, devolvidos, tempo médio), atualizados automaticamente a cada 5 minutos com TanStack Query
+- Lista de objetos encontrados recentemente, em grade de 2 colunas
+- Ao tocar em um card, abre um pop-up com todas as informações do objeto e o formulário "Solicitar como possível dono"
 
-2. Start the app
+**Administrador (login)**
+- Painel de objetos cadastrados com contadores
+- Cadastro de objeto em modal, com validação dos campos obrigatórios e criação de novas categorias
+- Alterar status (Aguardando dono / Devolvido)
+- Exclusão com confirmação
+- Busca e filtro por status
 
-   ```bash
-   npx expo start
-   ```
+## Tecnologias
 
-In the output, you'll find options to open the app in a
+- [Expo](https://expo.dev) + React Native
+- TypeScript
+- Expo Router (rotas por arquivo)
+- TanStack Query (`@tanstack/react-query`)
+- Fonte Inter (`@expo-google-fonts/inter`)
+- Backend consumido via API REST
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Estrutura de pastas
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+fynd-app/
+├── assets/
+│   └── images/           # logo e ícones
+└── src/
+    ├── app/              # telas (cada arquivo vira uma rota)
+    │   ├── _layout.tsx   # providers (Query, Auth) e fontes
+    │   ├── index.tsx     # Home (visitante)
+    │   ├── login.tsx     # Login do administrador
+    │   └── painel.tsx    # Painel admin (protegido)
+    ├── components/
+    │   ├── FormObjeto.tsx      # modal de cadastro
+    │   └── DetalheObjeto.tsx   # pop-up de detalhes + solicitação
+    ├── context/
+    │   └── AuthContext.tsx     # autenticação do admin
+    ├── service/
+    │   └── api.ts              # chamadas à API
+    └── types/
+        └── produtos.ts         # tipos TypeScript
 
-## Get a fresh project
+ Somente a pasta `app/` vira rota. Componentes, serviços e tipos ficam fora dela.
 
-When you're ready, run:
+## Como rodar
 
-```bash
-npm run reset-project
-```
+### Requisitos
+- Node.js 18+
+- Expo Go no celular (opcional)
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+### Passos
 
-### Other setup steps
+git clone https://github.com/ThiagoRelias/Fynd-app.git
+cd Fynd-app
+npm install
+npx expo start
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
 
-## Learn more
+- Pressione `w` para abrir no navegador, ou leia o QR code com o Expo Go.
+- Se algo estranho aparecer depois de mudar arquivos, rode `npx expo start -c` (limpa o cache).
 
-To learn more about developing your project with Expo, look at the following resources:
+## Configuração da API
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+A URL da API fica em `src/service/api.ts`:
 
-## Join the community
+const APi_URL = "https://fynd-back-end.onrender.com";
 
-Join our community of developers creating universal apps.
+### Rotas consumidas
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+| Método | Rota | Uso |
+|---|---|---|
+| GET | `/api/produtos` | Listar objetos |
+| POST | `/api/produtos` | Cadastrar objeto |
+| PUT | `/api/produtos/:id` | Atualizar / alterar status |
+| DELETE | `/api/produtos/:id` | Excluir objeto |
+| GET | `/api/stats` | Estatísticas da Home |
+
+## Login de administrador (demonstração)
+
+| Campo | Valor |
+|---|---|
+| E-mail | `admin@fynd.com` |
+| Senha | `admin123` |
+
+   O usuario e a senha estão chumbados no código
+
+## Publicação (Surge)
+
+O projeto web foi publicado no [Surge](https://surge.sh), que serve arquivos estáticos. Por ser apenas o front-end (a API fica em outro lugar), a hospedagem estática é suficiente e não exige um servidor rodando, como seria no Render.
+
+# 1. gerar a versão web
+npx expo export --platform web
+
+# 2. garantir que as rotas (ex.: /painel, /login) funcionem ao recarregar
+cp dist/index.html dist/200.html
+
+# 3. publicar
+npm install -g surge
+surge dist SEU-DOMINIO.surge.sh
+
+Para atualizar o site, repita os três passos usando o mesmo domínio.
+
+## Equipe
+
+- Mobile (Expo): _seu nome_
+- Backend: _nome do colega_
+- Painel web: _nome do colega_
+
+## Observações
+
+- O botão **Enviar** da solicitação de possível dono ainda valida os campos e mostra a confirmação. Falta o backend disponibilizar uma rota para gravar as solicitações (ex.: `POST /api/produtos/:id/solicitacoes`).
+- O botão **Editar** do painel ainda não foi implementado.
