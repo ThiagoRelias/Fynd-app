@@ -33,15 +33,9 @@ export default function Produtos() {
   const [atualizando, setAtualizando] = useState(false);
   const [enviandoSolicitacao, setEnviandoSolicitacao] = useState(false);
   const [selecionado, setSelecionado] = useState<Produto | null>(null);
-
   const { width } = useWindowDimensions();
   const larguraCard = (width - 32 - 12) / 2;
-
-  const { data: stats } = useQuery({
-    queryKey: ["stats"],
-    queryFn: buscaStats,
-    refetchInterval: 5 * 60 * 1000,
-  });
+  const { data: stats } = useQuery({queryKey: ["stats"],queryFn: buscaStats,refetchInterval: 5 * 60 * 1000,});
 
   async function carregandoProduto() {
     try {

@@ -57,31 +57,17 @@ export default function Painel() {
     const [filtro, setFiltro] = useState("Todos");
     const [formAberto, setFormAberto] = useState(false);
     const [donosAberto, setDonosAberto] = useState<Produto | null>(null);
-
     const { isAdmin, sair } = useAuth();
-
     const { width } = useWindowDimensions();
     const larguraCard = (width - 32 - 12) / 2;
-
     const queryClient = useQueryClient();
-
-    const { data, isLoading, isError } = useQuery({
-        queryKey: ["produtos"],
-        queryFn: buscaProdutos,
-    });
-
+    const { data, isLoading, isError } = useQuery({queryKey: ["produtos"],queryFn: buscaProdutos,});
     const { data: donosData, isLoading: carregandoDonos } = useQuery({
         queryKey: ["solicitacoes", donosAberto?.id],
         queryFn: () => buscaSolicitacoes(donosAberto!.id),
         enabled: !!donosAberto,
     });
-
-    const listaDonos = Array.isArray(donosData)
-        ? donosData
-        : Array.isArray(donosData?.content)
-        ? donosData.content
-        : [];
-
+    const listaDonos = Array.isArray(donosData)? donosData : Array.isArray(donosData?.content)? donosData.content: [];
     const cadastrar = useMutation({
         mutationFn: criaProduto,
         onSuccess: () => {
@@ -90,13 +76,11 @@ export default function Painel() {
         },
         onError: () => avisar("Erro", "Não foi possível cadastrar o objeto."),
     });
-
     const deletar = useMutation({
         mutationFn: deletaProduto,
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ["produtos"] }),
         onError: () => avisar("Erro", "Não foi possível deletar o objeto."),
     });
-
     const alterarStatus = useMutation({
         mutationFn: (p: Produto) =>
             atualizaProduto(p.id, {
