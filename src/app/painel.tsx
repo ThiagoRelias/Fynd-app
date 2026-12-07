@@ -1,4 +1,4 @@
-import { atualizaProduto, buscaProdutos, criaProduto, deletaProduto } from "@/service/api";
+import { atualizaProduto, buscaProdutos, buscaSolicitacoes, criaProduto, deletaProduto } from "@/service/api";
 import { Produto } from "@/types/produtos";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Href, Redirect, router } from "expo-router";
@@ -70,6 +70,18 @@ export default function Painel() {
         queryFn: buscaProdutos,
     });
 
+    const { data: donosData, isLoading: carregandoDonos } = useQuery({
+        queryKey: ["solicitacoes", donosAberto?.id],
+        queryFn: () => buscaSolicitacoes(donosAberto!.id),
+        enabled: !!donosAberto,
+    });
+
+    const listaDonos = Array.isArray(donosData)
+        ? donosData
+        : Array.isArray(donosData?.content)
+        ? donosData.content
+        : [];
+
     const cadastrar = useMutation({
         mutationFn: criaProduto,
         onSuccess: () => {
@@ -117,7 +129,6 @@ export default function Painel() {
         return bateBusca && bateFiltro;
 
     })
-
     if (!isAdmin) return <Redirect href={"/login" as Href} />;
 
     return (
@@ -232,12 +243,13 @@ export default function Painel() {
                                 </Text>
 
                                 <View style={s.acoes}>
+
                                     <Pressable
                                         style={s.botaoDonos}
                                         onPress={() => setDonosAberto(item)}
                                     >
                                         <Text style={s.botaoDonosTexto} numberOfLines={1}>
-                                            Donos ({(item.possiveisDonos ?? []).length})
+                                            Donos
                                         </Text>
                                     </Pressable>
 
@@ -276,7 +288,8 @@ export default function Painel() {
             />
 
             <PossiveisDonos
-                item={donosAberto}
+                item={donosAberto ? { ...donosAberto, possiveisDonos: listaDonos } : null}
+                carregando={carregandoDonos}
                 onFechar={() => setDonosAberto(null)}
             />
 
@@ -449,16 +462,6 @@ const s = StyleSheet.create({
         flexDirection: "row",
         gap: 8,
         marginTop: 6,
-    },
-    botaoEditar: {
-        flex: 1,
-        alignItems: "center",
-        paddingVertical: 10,
-    },
-    botaoEditarTexto: {
-        color: "#fff",
-        fontSize: 12,
-        fontFamily: "Inter_600SemiBold",
     },
     botaoDeletar: {
         flex: 1,

@@ -1,8 +1,10 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRef } from "react";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View, } from "react-native";
 import type { Produto } from "../types/produtos";
 
 type Props = {
   item: Produto | null;
+  carregando?: boolean;
   onFechar: () => void;
 };
 
@@ -16,39 +18,58 @@ function formatarData(data?: string) {
   return `${dia} ${MESES[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-export default function PossiveisDonos({ item, onFechar }: Props) {
-  if (!item) return null;
+export default function PossiveisDonos({ item, carregando = false, onFechar }: Props) {
+  const ultimoItem = useRef<Produto | null>(null);
+  if (item) ultimoItem.current = item;
 
-  const donos = item.possiveisDonos ?? [];
+  const atual = item ?? ultimoItem.current;
+  const donos = atual?.possiveisDonos ?? [];
 
   return (
-    <Modal visible={!!item} transparent animationType="slide" onRequestClose={onFechar}>
+    <Modal
+      visible={!!item}
+      transparent
+      animationType="slide"
+      onRequestClose={onFechar}
+      statusBarTranslucent
+    >
       <View style={s.fundo}>
         <View style={s.caixa}>
           <View style={s.alca} />
 
           <ScrollView showsVerticalScrollIndicator={false}>
             <Text style={s.eyebrow}>POSSÍVEIS DONOS</Text>
-            <Text style={s.titulo}>{item.nome}</Text>
-            <Text style={s.subtitulo}>
-              {donos.length === 0
-                ? "Nenhuma solicitação recebida"
-                : `${donos.length} solicitaç${donos.length === 1 ? "ão" : "ões"} recebida${donos.length === 1 ? "" : "s"}`}
-            </Text>
+            <Text style={s.titulo}>{atual?.nome ?? ""}</Text>
 
-            {donos.length === 0 ? (
-              <Text style={s.vazio}>
-                Ainda não há ninguém se dizendo dono deste objeto.
-              </Text>
+            {carregando ? (
+              <ActivityIndicator color="#a855f7" style={s.loading} />
             ) : (
-              donos.map((dono) => (
-                <View key={dono.id} style={s.card}>
-                  <Text style={s.nome}>{dono.nome}</Text>
-                  <Text style={s.contato}>{dono.contato}</Text>
-                  <Text style={s.descricao}>{dono.descricao}</Text>
-                  <Text style={s.data}>{formatarData(dono.dataSolicitacao)}</Text>
-                </View>
-              ))
+              <>
+                <Text style={s.subtitulo}>
+                  {donos.length === 0
+                    ? "Nenhuma solicitação recebida"
+                    : `${donos.length} solicitaç${donos.length === 1 ? "ão" : "ões"} recebida${
+                        donos.length === 1 ? "" : "s"
+                      }`}
+                </Text>
+
+                {console.log("donos", donos)}
+
+                {donos.length === 0 ? (
+                  <Text style={s.vazio}>
+                    Ainda não há ninguém se dizendo dono deste objeto.
+                  </Text>
+                ) : (
+                  donos.map((dono) => (
+                    <View key={dono.id} style={s.card}>
+                      <Text style={s.nome}>{dono.nome}</Text>
+                      <Text style={s.contato}>{dono.contato}</Text>
+                      <Text style={s.descricao}>{dono.descricao}</Text>
+                      <Text style={s.data}>{formatarData(dono.dataSolicitacao)}</Text>
+                    </View>
+                  ))
+                )}
+              </>
             )}
           </ScrollView>
 
@@ -100,6 +121,9 @@ const s = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     marginTop: 4,
     marginBottom: 16,
+  },
+  loading: {
+    marginVertical: 32,
   },
   vazio: {
     color: "#9a96ad",
